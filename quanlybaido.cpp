@@ -1,7 +1,21 @@
 #include <iostream>
 #include <string>
 #include <iomanip>
+#include <cstdlib>
+#include <limits>
 using namespace std;
+
+int nhap_so(const string& loi_nhac) {
+    int x;
+    while (true) {
+        cout << loi_nhac;
+        if (cin >> x) {
+            return x;
+        }
+        cin.clear();
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    }
+}
 
 class phuong_tien {
 private:
@@ -50,7 +64,7 @@ private:
     int ma_bai;
     char kich_thuoc;
     static const int so_xe = 3;
-    phuong_tien pt[so_xe] ;   // sau này dùng m?ng
+    phuong_tien pt[so_xe] ;   
     int tong_xe;
 
 public:
@@ -66,7 +80,7 @@ public:
     bool co_loai(string loai, int& dem, double& tong) const;
     void hien_thi_theo_loai(string loai) const;
     int tim_xe(int ma_xe) const;
-    
+    int lay_tong_xe() const;
 };
 
 bai_xe::bai_xe() : ma_bai(0), kich_thuoc('S'), tong_xe(0) {}
@@ -150,21 +164,36 @@ int bai_xe::tim_xe(int ma_xe) const {
 	return -1;
 } 
 
-class SystemInterface {
-private:
-    bai_xe bai1, bai2, bai3;   // sau này dùng m?ng
-    bool co1, co2, co3;
+int bai_xe::lay_tong_xe() const {
+	return tong_xe;
+}
 
-public:
-    SystemInterface();
-    void runMenu();
+class SystemInterface {
+	private:
+		static const int so_bai = 10;
+    	bai_xe bai[so_bai];
+    	int tong_bai;
+
+	public:
+    	SystemInterface();
+    	void runMenu();
+    	bool co_trung_bai(int ID) const;
+    	bool co_trung_xe(int ID) const;
+    	int sinh_ma_bai() const;
+    	int sinh_ma_xe() const;
 };
 
-SystemInterface::SystemInterface() : co1(false), co2(false), co3(false) {}
+SystemInterface::SystemInterface() : tong_bai(0) {}
 
 void SystemInterface::runMenu() {
-    int chon;
-    while (chon!=9) {
+    int chon = 0;
+    int ma_bai, ma_xe, gio, tg, idx_bai, pos, dem, d;
+    char kt;
+    string loai, loai_arr[3] = {"Car", "Motorcycle", "Bicycle"};
+    bool ok;
+    double tong, s;
+
+    while (chon != 9) {
         cout << "\n===== QUAN LY BAI DO XE =====\n";
         cout << "1. Tao bai do\n";
         cout << "2. Them xe\n";
@@ -177,109 +206,160 @@ void SystemInterface::runMenu() {
         cout << "9. Thoat\n";
         cout << "Chon: ";
         cin >> chon;
-        switch(chon){
-        case 1:{
-            int ma; char kt;
-            cout << "Ma bai: "; cin >> ma;
-            cout << "Kich thuoc (S/M/L): "; cin >> kt;
-            if (co1 && co2 && co3){\
-				cout << "Khong the them bai";
-				break;
-			}
-            if (!co1)      { bai1 = bai_xe(ma, kt); co1 = true; }
-            else if (!co2) { bai2 = bai_xe(ma, kt); co2 = true; }
-            else if (!co3) { bai3 = bai_xe(ma, kt); co3 = true; }
-			else cout << "Da tao bai " << ma << "\n";
+        if (cin.fail()) {
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            chon = 0;
+        }
+
+        switch (chon) {
+        case 1:
+            if (tong_bai >= so_bai) {
+                cout << "Khong the them bai";
+                break;
+            }
+            ma_bai = nhap_so("Ma bai: ");
+            cout << "Kich thuoc (S/M/L): ";
+            cin >> kt;
+            if (!co_trung_bai(ma_bai)) {
+                ma_bai = sinh_ma_bai();
+            }
+            bai[tong_bai] = bai_xe(ma_bai, kt);
+            tong_bai++;
+            cout << "Da tao bai " << ma_bai << "\n";
             break;
-		}
-        case 2: {
-            int ma, gio, tg; 
-			string loai;
-            cout << "Ma xe: "; cin >> ma;
-            cout << "Loai (Car/Motorcycle/Bicycle): "; cin >> loai;
-            cout << "Gio vao (0-23): "; cin >> gio;
-            cout << "Thoi luong (1-23): "; cin >> tg;
-            phuong_tien v(ma, loai, gio, tg);
-            bool ok = false;
-            if (co1 && !ok) ok = bai1.them(v);
-            if (co2 && !ok) ok = bai2.them(v);
-            if (co3 && !ok) ok = bai3.them(v);
-            if (ok) cout << "Da them xe " << ma << " | Phi: $" << fixed << setprecision(2) << v.tinh_phi() << "\n";
-            else    cout << "Tat ca bai da day!\n";
+
+        case 2:
+        	ma_xe = nhap_so("Ma xe: ");
+            cout << "Loai (Car/Motorcycle/Bicycle): ";
+            cin >> loai;
+            gio = nhap_so("Gio vao (0-23): ");
+            tg = nhap_so("Thoi luong (1-23): ");
+            if (!co_trung_xe(ma_xe)) {
+                ma_xe = sinh_ma_xe();
+            }
+            ok = false;
+            idx_bai = -1;
+            for (int i = 0; i < tong_bai; ++i) {
+                if (bai[i].them(phuong_tien(ma_xe, loai, gio, tg))) {
+                    ok = true;
+                    idx_bai = i;
+                    break;
+                }
+            }
+            if (ok) {
+                cout << "Da them xe " << ma_xe << " | Phi: $" << phuong_tien(ma_xe, loai, gio, tg).tinh_phi() << "\n";
+            } else {
+                cout << "Tat ca bai da day!\n";
+            }
             break;
-		}
-        case 3: {
-            int ma;
-            cout << "Ma bai can xoa: "; cin >> ma;
-            if (co1 && bai1.lay_ma() == ma) {
-                if (co2) { bai1 = bai2; if (co3) { bai2 = bai3; co3 = false; } else co2 = false; }
-                else co1 = false;
-                cout << "Da xoa bai " << ma << "\n";
+
+        case 3:
+            ma_bai = nhap_so("Ma bai can xoa: ");
+            pos = -1;
+            for (int i = 0; i < tong_bai; ++i) {
+                if (bai[i].lay_ma() == ma_bai) {
+                    pos = i;
+                    break;
+                }
             }
-            else if (co2 && bai2.lay_ma() == ma) {
-                if (co3) { bai2 = bai3; co3 = false; } else co2 = false;
-                cout << "Da xoa bai " << ma << "\n";
+            if (pos != -1) {
+                for (int i = pos; i < tong_bai - 1; ++i) {
+                    bai[i] = bai[i + 1];
+                }
+                tong_bai--;
+                cout << "Da xoa bai " << ma_bai << "\n";
             }
-            else if (co3 && bai3.lay_ma() == ma) {
-                co3 = false;
-                cout << "Da xoa bai " << ma << "\n";
+            break;
+
+        case 4:
+        	ma_xe = nhap_so("Ma xe can lay ra: ");
+            ok = false;
+            for (int i = 0; i < tong_bai; ++i) {
+                if (bai[i].xoa(ma_xe)) {
+                    ok = true;
+                    break;
+                }
             }
-        	break;
-		}
-        case 4:{
-            int ma;
-            cout << "Ma xe can lay ra: "; cin >> ma;
-            bool ok = false;
-            if (co1 && !ok) ok = bai1.xoa(ma);
-            if (co2 && !ok) ok = bai2.xoa(ma);
-            if (co3 && !ok) ok = bai3.xoa(ma);
             cout << (ok ? "Da lay xe ra\n" : "Khong tim thay xe\n");
-        	break;
-		}
-        case 5:{
-            if (co1) bai1.hien_thi();
-            if (co2) bai2.hien_thi();
-            if (co3) bai3.hien_thi();
-        	break;
-		}
-        case 6:{
-            int ma;
-            cout << "Ma bai: "; cin >> ma;
-            if (co1 && bai1.lay_ma() == ma) bai1.hien_thi();
-            else if (co2 && bai2.lay_ma() == ma) bai2.hien_thi();
-            else if (co3 && bai3.lay_ma() == ma) bai3.hien_thi();
-        	break;
-		}
-        case 7:{
-            string loai;
-            cout << "Loai xe: "; cin >> loai;
-            int dem; double tong;
-            if (co1 && bai1.co_loai(loai, dem, tong)) bai1.hien_thi_theo_loai(loai);
-            if (co2 && bai2.co_loai(loai, dem, tong)) bai2.hien_thi_theo_loai(loai);
-            if (co3 && bai3.co_loai(loai, dem, tong)) bai3.hien_thi_theo_loai(loai);
-        	break;
-		}
-        case 8:{
-            string loai_arr[3] = {"Car", "Motorcycle", "Bicycle"};
+            break;
+
+        case 5:
+            for (int i = 0; i < tong_bai; ++i) {
+                bai[i].hien_thi();
+            }
+            break;
+
+        case 6:
+            ma_bai = nhap_so("Ma bai: ");
+            for (int i = 0; i < tong_bai; ++i) {
+                if (bai[i].lay_ma() == ma_bai) {
+                    bai[i].hien_thi();
+                    break;
+                }
+            }
+            break;
+
+        case 7:
+            cout << "Loai xe: ";
+            cin >> loai;
+            for (int i = 0; i < tong_bai; ++i) {
+                if (bai[i].co_loai(loai, dem, tong)) {
+                    bai[i].hien_thi_theo_loai(loai);
+                }
+            }
+            break;
+
+        case 8:
             for (int t = 0; t < 3; ++t) {
-                int dem = 0; double tong = 0;
-                int d; double s;
-                if (co1) { bai1.co_loai(loai_arr[t], d, s); dem += d; tong += s; }
-                if (co2) { bai2.co_loai(loai_arr[t], d, s); dem += d; tong += s; }
-                if (co3) { bai3.co_loai(loai_arr[t], d, s); dem += d; tong += s; }
+                dem = 0;
+                tong = 0;
+                for (int i = 0; i < tong_bai; ++i) {
+                    bai[i].co_loai(loai_arr[t], d, s);
+                    dem += d;
+                    tong += s;
+                }
                 cout << loai_arr[t] << ": ";
                 if (dem == 0) cout << "khong co xe\n";
-                else cout << dem << " xe | TB: $" << fixed << setprecision(2) << tong / dem << "\n";
+                else cout << dem << " xe | TB: $" << tong / dem << "\n";
             }
-        	break;
-		}
+            break;
+
         case 9:
-			break;
-		default: break;
-		}
+        	cout << "bye bye...";
+            break;
+
+        default:
+            break;
+        }
     }
 }
-
+bool SystemInterface::co_trung_bai(int ID) const {
+    for (int i = 0; i < tong_bai; i++) {
+        if (bai[i].lay_ma() == ID) return false;
+    }
+    return true; 
+}
+bool SystemInterface::co_trung_xe(int ID) const{
+	for (int i = 0; i < tong_bai; i++) {
+        if (bai[i].lay_ma() == ID) return false;
+    }
+    return true;
+}
+int SystemInterface::sinh_ma_bai() const {
+    int ID = 0;
+    do {
+        ID = rand();
+    } while (!co_trung_bai(ID)); 
+    return ID;
+}
+int SystemInterface::sinh_ma_xe() const{
+	int ID = 0;
+	do{
+		ID = rand();
+	}while (!co_trung_xe(ID));
+	return ID;
+}
 int main() {
     SystemInterface sys;
     sys.runMenu();
